@@ -539,6 +539,19 @@ export const uz = {
     outCount: 'Tugagan: {n}',
   },
   ad: {
+    pricingLimits: 'Narx chegaralari',
+    markupMinLabel: 'Ustama, eng kami, %',
+    markupMaxLabel: 'Ustama, eng ko‘pi, %',
+    marketGapLabel: 'Bozor narxidan kamida arzon, %',
+    roundingLabel: 'Narxni yaxlitlash, so‘m',
+    minMaxError: 'Eng kichik ustama eng kattasidan oshmasligi kerak',
+    onlySuperAdmin: 'Faqat super admin o‘zgartira oladi',
+    permissionDenied: 'Ruxsat yo‘q',
+    markupRange: 'Ruxsat etilgan oraliq: {min}–{max}%',
+    problemsDetail: {
+      markup_out_of_range: 'Ustama {min}–{max}% oralig‘ida bo‘lishi kerak',
+      below_market_gap: 'Sotuv narxi bozor narxidan kamida {gap}% arzon bo‘lishi kerak',
+    },
     soon: 'Tez orada',
     soonText: 'Backend tayyor bo‘lgach ishlaydi',
     soonSection:

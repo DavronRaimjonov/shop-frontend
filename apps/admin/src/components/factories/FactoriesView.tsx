@@ -45,6 +45,7 @@ import {
   TH,
 } from '@/components/kit/kit';
 import { SoonBadge } from '@/components/kit/soon';
+import { useMarkupRangeHint } from '@/components/settings/pricing';
 import { groupSom, parsePercent, somToTiyin, tiyinToField } from '@/lib/money';
 import { can } from '@/lib/permissions';
 
@@ -249,6 +250,7 @@ function FactoryDetail({
   rule: MarkupRule | null | undefined;
 }) {
   const { t } = useI18n();
+  const rangeHint = useMarkupRangeHint();
   const { api } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
@@ -377,7 +379,10 @@ function FactoryDetail({
           )}
         </FormField>
         {rule !== undefined ? (
-          <FormField label={t('ad.factoryMarkup')} hint={t('ad.factoryMarkupHint')}>
+          <FormField
+            label={t('ad.factoryMarkup')}
+            hint={[t('ad.factoryMarkupHint'), rangeHint].filter(Boolean).join('. ')}
+          >
             {(c) => (
               <Input
                 {...c}

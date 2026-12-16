@@ -33,6 +33,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { useState } from 'react';
 import { Modal, SearchBox, Switch, TD, TH } from '@/components/kit/kit';
 import { SoonCard } from '@/components/kit/soon';
+import { PricingLimitsCard, useMarkupRangeHint } from './pricing';
 import { flattenCategories } from '@/lib/categories';
 import { parsePercent } from '@/lib/money';
 
@@ -83,7 +84,7 @@ export function MarkupSettings() {
       />
       {/* Dizayndagi bloklar: sozlamalarni o‘qish va narx kalkulyatori endpointi hali yo‘q */}
       <div className="flex flex-wrap gap-3">
-        <SoonCard title={t('ad.protectTitle')} className="min-w-0 flex-[1_1_360px]" />
+        <PricingLimitsCard />
         <SoonCard title={t('ad.checkTitle')} className="min-w-0 flex-[1_1_360px]" />
       </div>
     </>
@@ -104,6 +105,7 @@ function useRuleMutations() {
 
 function GlobalRule({ rule }: { rule: MarkupRule | null }) {
   const { api, t, done } = useRuleMutations();
+  const rangeHint = useMarkupRangeHint();
   const [v, setV] = useState(rule ? String(rule.markupPercent) : '');
   const [err, setErr] = useState<string | null>(null);
   const m = useMutation({
@@ -129,7 +131,7 @@ function GlobalRule({ rule }: { rule: MarkupRule | null }) {
       >
         <FormField
           label={t('ad.colMarkup')}
-          hint={t('ad.globalHint')}
+          hint={[t('ad.globalHint'), rangeHint].filter(Boolean).join('. ')}
           error={err}
           className="w-[220px]"
         >

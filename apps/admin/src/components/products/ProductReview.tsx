@@ -33,6 +33,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Modal, TD, TEXTAREA, TH } from '@/components/kit/kit';
 import { groupSom, parsePercent, somToTiyin, tiyinToField } from '@/lib/money';
+import { useMarkupRangeHint, usePriceProblemText } from '@/components/settings/pricing';
 import { PRODUCT_BADGE } from './status';
 
 /** Dizayn: «Admin: yangi mahsulot» — zavod yuborgan mahsulotni tekshirish va narxlash (7.1). */
@@ -376,6 +377,8 @@ function PricingCard({
   onPick: (id: string) => void;
 }) {
   const { t, lang } = useI18n();
+  const problemText = usePriceProblemText();
+  const rangeHint = useMarkupRangeHint();
   const { api } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
@@ -436,14 +439,18 @@ function PricingCard({
       </div>
       <FormField
         label={t('ad.markup')}
-        hint={
+        hint={[
+          t('ad.markupHint'),
           preview.markupPercent != null && preview.markupSource
-            ? `${t('ad.markupHint')}. ${t('ad.markupNow', {
+            ? t('ad.markupNow', {
                 pct: preview.markupPercent,
                 source: t(`ad.markupSource.${preview.markupSource}`),
-              })}`
-            : t('ad.markupHint')
-        }
+              })
+            : null,
+          rangeHint,
+        ]
+          .filter(Boolean)
+          .join('. ')}
       >
         {(c) => (
           <Input
@@ -491,7 +498,7 @@ function PricingCard({
       {preview.problems.length > 0 ? (
         <ul className="bg-error-muted text-on-error-muted rounded-element m-0 flex list-none flex-col gap-1 p-3 text-[13px] font-semibold">
           {preview.problems.map((pr) => (
-            <li key={pr}>{t(`ad.problems.${pr}`)}</li>
+            <li key={pr}>{problemText(pr)}</li>
           ))}
         </ul>
       ) : null}

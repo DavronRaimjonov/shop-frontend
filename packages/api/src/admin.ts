@@ -182,6 +182,19 @@ export const cancelAdminOrder = async (
   });
 };
 
+// ---------- 7.4.1 Narx sozlamalari ----------
+
+export type PricingSettings = components['schemas']['PricingSettingsDto'];
+
+export const getPricingSettings = async (api: ApiClient): Promise<PricingSettings> =>
+  data(await api.GET('/api/v1/admin/settings/pricing'));
+
+/** Faqat super_admin (403 PERMISSION_DENIED). `priceRounding` — tiyin. */
+export const updatePricingSettings = async (
+  api: ApiClient,
+  body: components['schemas']['UpdatePricingSettingsDto'],
+): Promise<PricingSettings> => data(await api.PATCH('/api/v1/admin/settings/pricing', { body }));
+
 // ---------- 7.5 Bannerlar ----------
 
 export const listAdminBanners = async (

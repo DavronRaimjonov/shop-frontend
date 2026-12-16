@@ -537,6 +537,19 @@ export const ru: Messages = {
     outCount: 'Нет в наличии: {n}',
   },
   ad: {
+    pricingLimits: 'Ценовые ограничения',
+    markupMinLabel: 'Наценка, минимум, %',
+    markupMaxLabel: 'Наценка, максимум, %',
+    marketGapLabel: 'Дешевле рынка минимум на, %',
+    roundingLabel: 'Округление цены, сум',
+    minMaxError: 'Минимальная наценка не может быть больше максимальной',
+    onlySuperAdmin: 'Изменять может только супер-админ',
+    permissionDenied: 'Нет доступа',
+    markupRange: 'Допустимый диапазон: {min}–{max}%',
+    problemsDetail: {
+      markup_out_of_range: 'Наценка должна быть в диапазоне {min}–{max}%',
+      below_market_gap: 'Цена продажи должна быть ниже рыночной минимум на {gap}%',
+    },
     soon: 'Скоро',
     soonText: 'Заработает, когда будет готов бэкенд',
     soonSection:
