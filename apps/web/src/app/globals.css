@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import '@zavoddan/config/tailwind/theme.css';
+
+/* Umumiy paketlardagi klasslar ham generatsiya qilinsin */
+@source '../../../../packages/ui/src';
+@source '../../../../packages/auth/src';
