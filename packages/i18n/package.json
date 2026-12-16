@@ -1,0 +1,27 @@
+{
+  "name": "@zavoddan/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zavoddan/utils": "*"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@zavoddan/config": "*",
+    "eslint": "10.17.0",
+    "react": "19.3.1",
+    "typescript": "6.0.3"
+  }
+}
