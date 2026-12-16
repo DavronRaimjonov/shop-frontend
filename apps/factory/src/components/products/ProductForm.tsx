@@ -31,7 +31,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ImageUploader, type UploadedImage } from './ImageUploader';
-import { PermissionRequestCard } from './ProductsList';
+import { PermissionRequestCard, useProductPermission } from './permission';
 import { MIN_IMAGES, PRODUCT_BADGE } from './status';
 
 interface VariantRow {
@@ -79,13 +79,15 @@ function leafCategories(
 
 export function ProductFormPage({ id }: { id?: string }) {
   const { api } = useAuth();
+  const { canSubmit } = useProductPermission();
   const { t } = useI18n();
   const q = useQuery({
     queryKey: ['factory-product', id],
     queryFn: () => getFactoryProduct(api, id!),
     enabled: Boolean(id),
   });
-  if (!id) return <ProductForm />;
+  // Ruxsat yo‘q bo‘lsa yangi mahsulot formasi o‘rniga «Ruxsat so‘rash» (3.6).
+  if (!id) return canSubmit ? <ProductForm /> : <PermissionRequestCard />;
   if (q.isPending) return <Skeleton className="rounded-page h-96" />;
   if (q.isError)
     return <StateCard icon="alert" tone="error" title={errorText(q.error, t)} headingLevel={1} />;
@@ -140,7 +142,6 @@ function ProductForm({ product }: { product?: FactoryProduct }) {
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<ReactNode>(null);
-  const [needsPermission, setNeedsPermission] = useState(false);
   const [saving, setSaving] = useState<'draft' | 'submit' | 'withdraw' | null>(null);
   useReportProgress(saving !== null);
 
@@ -181,11 +182,6 @@ function ProductForm({ product }: { product?: FactoryProduct }) {
   });
 
   const handleError = (e: unknown) => {
-    if (isApiError(e) && e.code === 'PRODUCT_SUBMIT_DISABLED') {
-      setNeedsPermission(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     if (isApiError(e) && e.code === 'PRODUCT_INCOMPLETE') {
       const missing = (e.details as { missing?: string[] } | undefined)?.missing ?? [];
       const human = missing.map((m) =>
@@ -204,7 +200,6 @@ function ProductForm({ product }: { product?: FactoryProduct }) {
 
   const save = async (mode: 'draft' | 'submit') => {
     setError(null);
-    setNeedsPermission(false);
     if (!validate()) return;
     setSaving(mode);
     try {
@@ -324,8 +319,6 @@ function ProductForm({ product }: { product?: FactoryProduct }) {
         <Alert tone="info">{t('fp.activeNote')}</Alert>
       ) : null}
       {error ? <Alert>{error}</Alert> : null}
-      {/* Forma ustida — kiritilgan ma'lumot saqlanadi, ruxsatdan keyin qayta saqlash kifoya. */}
-      {needsPermission ? <PermissionRequestCard /> : null}
 
       <fieldset disabled={readOnly} className="m-0 flex flex-col gap-4 border-0 p-0 md:gap-5">
         <Section title={t('fp.basics')}>

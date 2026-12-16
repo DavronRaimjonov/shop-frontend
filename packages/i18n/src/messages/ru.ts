@@ -470,6 +470,7 @@ export const ru: Messages = {
     permissionTitle: 'Право добавлять товары не включено',
     permissionText: 'Вы сможете добавлять товары после разрешения админа.',
     permissionRequest: 'Запросить разрешение',
+    permissionRequested: 'Запрос отправлен ({date}) — дождитесь ответа админа',
     permissionSent: 'Запрос отправлен админу',
     formNew: 'Новый товар',
     formEdit: 'Редактирование товара',

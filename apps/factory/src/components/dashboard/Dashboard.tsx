@@ -1,5 +1,6 @@
 'use client';
 
+import { AddProductButton } from '@/components/products/permission';
 import { listFactoryProducts, listFactoryShipments } from '@zavoddan/api';
 import { useAuth } from '@zavoddan/auth';
 import { useI18n, type MessageKey } from '@zavoddan/i18n';
@@ -60,9 +61,7 @@ export function Dashboard() {
         <h1 className="m-0 text-[22px] font-extrabold tracking-[-0.02em] md:text-[28px]">
           {t('fp.dashTitle')}
         </h1>
-        <Link href="/products/new" className={buttonClasses({ className: 'ml-auto' })}>
-          {t('fp.addProduct')}
-        </Link>
+        <AddProductButton className="ml-auto" />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k) => (

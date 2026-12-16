@@ -18,6 +18,10 @@ export interface MeFactory {
   name: string;
   slug: string;
   status: string;
+  /** Zavod mahsulot kirita oladimi (3.6). */
+  canSubmitProducts: boolean;
+  /** Ruxsat so‘rovi yuborilgan vaqt; admin javob bergach yana null. */
+  permissionRequestedAt: string | null;
 }
 
 export interface MeStaff {

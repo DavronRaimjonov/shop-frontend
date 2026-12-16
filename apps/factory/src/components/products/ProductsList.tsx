@@ -3,7 +3,6 @@
 import {
   isApiError,
   listFactoryProducts,
-  requestProductPermission,
   submitFactoryProduct,
   withdrawFactoryProduct,
   type FactoryProductRow,
@@ -27,6 +26,7 @@ import { formatDate } from '@zavoddan/utils';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import { AddProductButton } from './permission';
 import { PRODUCT_BADGE } from './status';
 
 const FILTERS: { value: ProductStatus | undefined; label: MessageKey }[] = [
@@ -91,9 +91,7 @@ export function ProductsList() {
         <h1 className="m-0 text-[22px] font-extrabold tracking-[-0.02em] md:text-[28px]">
           {t('fp.productsTitle')}
         </h1>
-        <Link href="/products/new" className={buttonClasses({ className: 'ml-auto' })}>
-          {t('fp.addProduct')}
-        </Link>
+        <AddProductButton className="ml-auto" />
       </div>
       <div className="-mx-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:px-0">
         {FILTERS.map((f) => (
@@ -226,30 +224,5 @@ export function ProductsList() {
         ) : null}
       </section>
     </>
-  );
-}
-
-/** PRODUCT_SUBMIT_DISABLED bo‘lsa — «Ruxsat so‘rash». */
-export function PermissionRequestCard() {
-  const { t } = useI18n();
-  const { api } = useAuth();
-  const toast = useToast();
-  const m = useMutation({
-    mutationFn: () => requestProductPermission(api),
-    onSuccess: () => toast({ message: t('fp.permissionSent'), tone: 'success' }),
-    onError: (e) => toast({ message: errorText(e, t), tone: 'error' }),
-  });
-  return (
-    <StateCard
-      icon="alert"
-      tone="warning"
-      title={t('fp.permissionTitle')}
-      description={t('fp.permissionText')}
-      actions={
-        <Button loading={m.isPending} disabled={m.isSuccess} onClick={() => m.mutate()}>
-          {t('fp.permissionRequest')}
-        </Button>
-      }
-    />
   );
 }

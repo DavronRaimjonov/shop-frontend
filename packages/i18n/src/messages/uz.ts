@@ -471,6 +471,7 @@ export const uz = {
     permissionTitle: 'Mahsulot kiritish huquqi yoqilmagan',
     permissionText: 'Admin ruxsat berganidan keyin mahsulot qo‘sha olasiz.',
     permissionRequest: 'Ruxsat so‘rash',
+    permissionRequested: 'So‘rov yuborilgan ({date}) — admin javobini kuting',
     permissionSent: 'So‘rov adminga yuborildi',
     formNew: 'Yangi mahsulot',
     formEdit: 'Mahsulotni tahrirlash',
