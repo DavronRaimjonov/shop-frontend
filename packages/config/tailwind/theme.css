@@ -1,0 +1,65 @@
+/*
+ * Zavoddan dizayn tokenlari (Tailwind v4 preset).
+ * Ilovaning globals.css faylida:
+ *   @import 'tailwindcss';
+ *   @import '@zavoddan/config/tailwind/theme.css';
+ * Figtree shrifti har ilovada next/font/google orqali `--font-figtree` o‘zgaruvchisi bilan ulanadi.
+ */
+
+@theme {
+  --font-sans: var(--font-figtree), system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Asosiy (harakat) rangi */
+  --color-accent: #0b7a43;
+  --color-accent-hover: #086536;
+  --color-accent-muted: #e4f1e9;
+  --color-accent-muted-hover: #d3e9db;
+  --color-on-accent-muted: #075e33;
+
+  /* Fonlar */
+  --color-body: #f1f2ee;
+  --color-card: #ffffff;
+  --color-surface: #f6f7f3;
+
+  /* Matn */
+  --color-text-1: #121712;
+  --color-text-2: #4e574f;
+  --color-text-3: #687069;
+
+  /* Chiziqlar */
+  --color-border: #e3e6e0;
+  --color-border-emph: #cdd3cb;
+
+  /* Holatlar: muted — fon, on-*-muted — matn */
+  --color-error-muted: #fce8e6;
+  --color-on-error-muted: #a3231a;
+  --color-warning-muted: #fff1c4;
+  --color-on-warning-muted: #5e4800;
+  --color-info-muted: #e6eef8;
+  --color-on-info-muted: #24456e;
+
+  /* Brend (logotip, narx/tejash belgilari) */
+  --color-brand-yellow: #f5b400;
+  --color-brand-ink: #1b211c;
+
+  /* Radiuslar (tugmalar — rounded-full) */
+  --radius-page: 28px;
+  --radius-container: 16px;
+  --radius-element: 12px;
+  --radius-inner: 6px;
+
+  /* Soyalar */
+  --shadow-low: 0 1px 2px #0000000d, 0 2px 6px #00000012;
+  --shadow-med: 0 2px 4px #0000000d, 0 6px 16px #00000017;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text-1);
+    background: var(--color-body);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+}

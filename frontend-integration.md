@@ -1,6 +1,6 @@
 # Frontendni backendga ulash bo‘yicha qo‘llanma
 
-«Arzon» backend API'si bilan ishlash qoidalari. Frontend (web, factory, admin — Next.js)
+«Zavoddan» backend API'si bilan ishlash qoidalari. Frontend (web, factory, admin — Next.js)
 shu qoidalarga amal qiladi.
 
 > Hujjat backend kodidan yozilgan (2026-12-14). Endpointlar va maydonlarning aniq ro‘yxati —
@@ -12,16 +12,22 @@ shu qoidalarga amal qiladi.
 
 | | Lokal | Prod (reja) |
 |---|---|---|
-| API | `http://localhost:3000/api/v1` | `https://api.arzon.uz/api/v1` |
+| API | `http://localhost:3000/api/v1` | `https://api.zavoddan.uz/api/v1` |
 | Swagger | `http://localhost:3000/api/docs` | prod'da o‘chiq |
 | OpenAPI JSON | `http://localhost:3000/api/docs/openapi.json` | — |
-| Rasmlar (MinIO) | `http://localhost:9000/arzon-public/...` | CDN |
+| Rasmlar (MinIO) | `http://localhost:9000/zavoddan-public/...` | CDN |
 
 Frontend ilovalarining manzili backend `.env`dagi `CORS_ORIGINS` ro‘yxatida bo‘lishi shart:
 
 ```
 CORS_ORIGINS=http://localhost:3001,http://localhost:3002,http://localhost:3003
 ```
+
+**Fayl yuklash uchun bucket CORS.** Brauzer rasmni to‘g‘ridan-to‘g‘ri MinIO/S3 ga `PUT` qiladi (4-bo‘lim),
+shuning uchun bucket CORS'ida frontend manzillari uchun `PUT` metodi va `Content-Type` sarlavhasiga ruxsat
+bo‘lishi kerak: lokalda `http://localhost:3001`–`3003`, prod'da `https://zavoddan.uz`,
+`https://factory.zavoddan.uz`, `https://admin.zavoddan.uz`. Lokal MinIO odatda ruxsat beradi; prod'dagi
+S3/CDN da buni DevOps sozlaydi. Brauzer konsolida `PUT` uchun CORS xatosi chiqsa — sababi shu.
 
 Backendni lokal ishga tushirish:
 
@@ -117,7 +123,7 @@ npx openapi-typescript http://localhost:3000/api/docs/openapi.json -o src/schema
 | web | `web` | telefon + SMS kod |
 | web `/tma` | `tma` | Telegram `initData` |
 | factory | `factory` | telefon + SMS kod (raqam zavodga ulangan bo‘lishi shart) |
-| admin | `admin` | telefon + SMS kod + TOTP (Google Authenticator) |
+| admin | `admin` | telefon + SMS kod (raqam xodim sifatida qo‘shilgan bo‘lishi shart) |
 
 Bitta odam bir nechta rolda bo‘lishi mumkin (zavod xodimi ham xaridor). Rol tokenda emas —
 har so‘rovda backend bazadan tekshiradi.
@@ -149,35 +155,15 @@ POST /auth/otp/verify
 }
 ```
 
+Admin ham xuddi shu yo‘l bilan kiradi (`client: "admin"`), qo‘shimcha qadam yo‘q.
+
 Xatolar: `OTP_INVALID` (`details.attemptsLeft`), `OTP_ATTEMPTS_EXCEEDED`, `OTP_TOO_FREQUENT`,
 `OTP_DAILY_LIMIT`, `NOT_FACTORY_MEMBER` (factory), `NOT_STAFF` (admin), `USER_BLOCKED`.
 
 Yangi raqam `web`/`tma` orqali kirsa — xaridor avtomatik yaratiladi. `factory` va `admin` orqali
 faqat oldindan ulangan raqamlar kira oladi.
 
-### 3.3. Admin: ikkinchi bosqich (TOTP)
-`client: "admin"` bo‘lsa `otp/verify` token bermaydi:
-
-```json
-// birinchi kirish — Google Authenticator'ni sozlash
-{ "status": "totp_setup_required", "challengeToken": "...", "otpauthUrl": "otpauth://totp/Arzon:...", "totpSecret": "JBSWY3DP..." }
-// keyingi kirishlar
-{ "status": "totp_required", "challengeToken": "..." }
-```
-
-- `totp_setup_required` → `otpauthUrl`dan QR kod chizing (masalan `qrcode` kutubxonasi),
-  `totpSecret`ni qo‘lda kiritish uchun ko‘rsating.
-- Keyin:
-
-```http
-POST /auth/2fa/verify
-{ "challengeToken": "...", "code": "123456" }     // 6 xonali kod
-200 → { "status": "ok", "accessToken": ..., "refreshToken": ..., "user": ... }
-```
-
-`challengeToken` 5 daqiqa amal qiladi. Xato: `TOTP_INVALID`.
-
-### 3.4. Telegram Mini App
+### 3.3. Telegram Mini App
 
 ```http
 POST /auth/telegram
@@ -188,7 +174,7 @@ POST /auth/telegram
 `initData` 24 soatdan eski bo‘lsa yoki imzosi noto‘g‘ri bo‘lsa — `TELEGRAM_INIT_DATA_INVALID`.
 Telegram orqali kirgan foydalanuvchida telefon bo‘lmasligi mumkin (`phone: null`).
 
-### 3.5. Tokenlar
+### 3.4. Tokenlar
 
 - **Access token** — 15 daqiqa. Har so‘rovda: `Authorization: Bearer <accessToken>`.
 - **Refresh token** — 30 kun. Faqat yangi access token olish uchun.
@@ -214,16 +200,16 @@ POST /auth/logout          (Authorization bilan)
 
 Logout va bloklash darhol ishlaydi: backend har so‘rovda sessiyani tekshiradi.
 
-### 3.6. Tokenni qayerda saqlash (Next.js)
+### 3.5. Tokenni qayerda saqlash (Next.js)
 Refresh token brauzer JavaScript'iga tushmasligi kerak:
 
-- Login / 2FA / refresh / logout **Next.js route handler** orqali o‘tadi (`app/api/auth/*`).
+- Login / refresh / logout **Next.js route handler** orqali o‘tadi (`app/api/auth/*`).
 - Route handler backenddan kelgan `refreshToken`ni **httpOnly cookie**ga yozadi
   (`secure`, `sameSite: 'lax'`, `path: '/api/auth'`; `domain` ko‘rsatilMAYDI — shunda admin cookie'si
   boshqa subdomenlarga o‘tmaydi).
 - Brauzerga faqat `accessToken` va `user` qaytadi; access token faqat xotirada saqlanadi.
 
-### 3.7. Profil va rollar
+### 3.6. Profil va rollar
 
 ```http
 GET /me
@@ -232,12 +218,19 @@ GET /me
   "telegram": { "username": "ali_tg", "photoUrl": "..." } | null,
   "roles": {
     "buyer": true,
-    "factory": { "id": "...", "name": "...", "slug": "...", "status": "active" } | null,
-    "staff": { "role": "admin" | "super_admin", "permissions": ["orders", "products"], "totpEnabled": true } | null
+    "factory": { "id": "...", "name": "...", "slug": "...", "status": "active",
+                 "canSubmitProducts": false,
+                 "permissionRequestedAt": "2026-12-15T09:12:00.000Z" | null } | null,
+    "staff": { "role": "admin" | "super_admin", "permissions": ["orders", "products"] } | null
   }
 }
 PATCH /me { "firstName"?, "lastName"?, "lang"? }
 ```
+
+`roles.factory.canSubmitProducts` — zavod mahsulot kirita oladimi. `false` bo‘lsa «Mahsulot qo‘shish»
+o‘rniga «Ruxsat so‘rash» tugmasini ko‘rsating (`POST /factory/permission-request`). So‘rov yuborilgan bo‘lsa
+`permissionRequestedAt` to‘ladi → «So‘rov yuborilgan, admin javobini kuting». Admin huquqni yoqsa yoki
+o‘chirsa `permissionRequestedAt` yana `null` bo‘ladi.
 
 Admin ruxsat kodlari: `dashboard`, `orders`, `returns`, `refunds`, `factories`, `products`,
 `payouts`, `buyers`, `catalog`, `content`, `support`. `super_admin` — hammasi.
@@ -282,18 +275,24 @@ Rasm obyekti hamma joyda bir xil: `{ "id", "url", "sizes": { "320", "640", "1280
 
 ## 5. Xaridor (web)
 
-### 5.1. Bosh sahifa
+### 5.1. Bosh sahifa: hero slayder va bannerlar
+
+Hero — **slayder (swiper)**: unda istalgancha slayd bo‘ladi, admin ularni qo‘shadi, o‘chiradi va tartibini
+o‘zgartiradi. Frontend kelgan massivni **tartibi bo‘yicha** ko‘rsatadi (birinchisi — birinchi slayd).
 
 ```http
-GET /banners?placement=home_hero        // home_hero | home_side | catalog
-200 → [ { "id", "title", "subtitle", "badge", "placement",
-          "link": { "type": "category" | "factory" | "product" | "url", "value": "toqimachilik" },
-          "image": { "url", "sizes" }, "startsAt", "endsAt", "sort" } ]
-POST /banners/{id}/click                 // bosilganda (statistika), 204
+GET /banners?placement=home_hero        // home_hero (slayder) | home_side | catalog
+200 → [ { "id", "title" | null, "subtitle" | null, "badge" | null, "placement", "sort",
+          "link": { "type": "category" | "factory" | "product" | "url", "value": "toqimachilik" } | null,
+          "image": { "url", "sizes": { "320", "640", "1280" } }, "startsAt", "endsAt" } ]
+POST /banners/{id}/click                 // slayd bosilganda (statistika), 204
 ```
 
-Faqat hozir faol bannerlar keladi (muddati boshlanmagan / tugaganlari kelmaydi).
-`link.type: "category"` → `/catalog/{value}`, `"url"` → `value`ga o‘tish.
+- Faqat hozir ko‘rinadigan slaydlar keladi (yashirin, muddati boshlanmagan yoki tugaganlari kelmaydi).
+- **`title` bo‘sh bo‘lishi mumkin** — unda slayd faqat rasm, matnsiz ko‘rsatiladi.
+- **`link: null`** — slayd bosilmaydi. `link.type: "category"` → `/catalog/{value}`, `"url"` → `value`ga o‘tish.
+- Massiv bo‘sh bo‘lsa — hero blokini yashiring. 1 ta slayd bo‘lsa — avtomatik aylantirish va nuqtalar kerak emas.
+- Rasm: kompyuterda `sizes["1280"]`, telefonda `sizes["640"]`.
 
 ### 5.2. Katalog
 
@@ -409,7 +408,9 @@ Idempotency-Key: 3f8c2a1e-...          // MAJBURIY: har yangi buyurtma uchun cry
   `IDEMPOTENCY_KEY_REQUIRED`.
 - Buyurtma yaratilgach tanlangan qatorlar savatdan o‘chadi.
 - **Naqd** → buyurtma darhol `confirmed`. **Payme/Click** → `created`, 30 daqiqa ichida to‘lanmasa
-  avtomatik bekor bo‘ladi. ⚠️ To‘lov havolasi hali yo‘q (Payme/Click keyingi backend bosqichida).
+  avtomatik bekor bo‘ladi (5.6.1).
+- Payme yoki Click backendda sozlanmagan bo‘lsa (`.env` da kalit yo‘q) → `422 PAYMENT_METHOD_UNAVAILABLE`:
+  «Bu to‘lov usuli hozircha ishlamayapti — boshqasini tanlang».
 
 ### 5.6. Buyurtmalarim
 
@@ -421,7 +422,8 @@ GET /orders?status=&page=&limit=
 GET /orders/{id}
 200 → {
   "id", "number": 1031, "status", "source", "paymentMethod", "paymentStatus",
-  "payment": { "id", "provider", "status", "amount", "expiresAt" },
+  "payment": { "id", "provider", "status", "amount", "expiresAt", "paidAt",
+               "redirectUrl": "https://checkout.paycom.uz/..." | null },
   "totals": { "itemsTotal", "marketTotal", "savingsTotal", "deliveryTotal", "grandTotal" },
   "address": { ... }, "comment", "cancelReason", "createdAt",
   "canCancel": true,
@@ -452,6 +454,46 @@ POST /orders/{id}/cancel { "reason"? }       // faqat canCancel: true bo‘lsa
 | `cancelled` | bekor qilindi (`cancelReason`) |
 
 Xaridor faqat **hech bir zavod qabul qilmaguncha** bekor qila oladi (`ORDER_NOT_CANCELLABLE`).
+
+#### 5.6.1. Karta bilan to‘lov (Payme / Click)
+
+```http
+POST /orders  { ..., "paymentMethod": "payme" }
+201 → { "id", "status": "created", "paymentStatus": "pending",
+        "payment": { "provider": "payme", "status": "created", "amount": 3700000,
+                     "expiresAt": "2026-12-15T10:30:00.000Z", "paidAt": null,
+                     "redirectUrl": "https://checkout.paycom.uz/bT1...==" }, ... }
+
+POST /orders/{id}/pay              // havolani qayta olish («To‘lash» tugmasi buyurtma sahifasida)
+200 → { "url": "https://checkout.paycom.uz/...", "expiresAt": "2026-12-15T10:30:00.000Z" }
+409 ORDER_NOT_PAYABLE              // to‘langan, bekor qilingan yoki muddati o‘tgan
+```
+
+Oqim:
+1. Buyurtma yaratilgach `payment.redirectUrl` ga yo‘naltiring (`window.location.href = ...`;
+   Telegram Mini App'da — `Telegram.WebApp.openLink(url)`).
+2. Xaridor Payme/Click sahifasida to‘laydi. Pulni **provayder backendga o‘zi xabar qiladi** (webhook) —
+   frontend hech narsa yubormaydi.
+3. Provayder xaridorni `/orders/{id}` sahifasiga qaytaradi (web ilovada shu yo‘l bo‘lishi kerak).
+   Sahifa `GET /orders/{id}` ni so‘raydi: `paymentStatus` hali `pending` bo‘lsa — «To‘lov tekshirilmoqda»
+   ko‘rsating va 3–5 soniyada bir qayta so‘rang (1–2 daqiqagacha). Natija:
+   - `status: "paid"`, `paymentStatus: "paid"` → «To‘lov qabul qilindi».
+   - `status: "created"` va `payment.redirectUrl` bor → to‘lov o‘tmadi, «Qayta to‘lash» tugmasi
+     (`redirectUrl` yoki `POST /orders/{id}/pay`).
+   - `status: "cancelled"` → muddati o‘tdi yoki bekor qilindi.
+4. `payment.expiresAt` gacha teskari sanoq ko‘rsatish mumkin (30 daqiqa). O‘tgach buyurtma avtomatik
+   bekor bo‘ladi, zaxira bo‘shaydi.
+
+| `payment.status` | Ma'nosi |
+|---|---|
+| `created` | to‘lov kutilmoqda |
+| `pending` | xaridor provayder sahifasida to‘layapti (tranzaksiya ochilgan) |
+| `paid` | to‘landi (`paidAt`) |
+| `cancelled` | to‘lanmadi — muddati o‘tdi yoki buyurtma bekor qilindi |
+| `refunded` | pul qaytarildi |
+
+`redirectUrl` faqat to‘lash mumkin bo‘lganda keladi, boshqa holatda `null`. Zavodlar karta buyurtmasini
+**faqat to‘langandan keyin** ko‘radi va 48 soatlik tayyorlash muddati shundan boshlanadi.
 
 ### 5.7. Boshqa
 
@@ -544,7 +586,7 @@ POST /factory/shipments/{id}/cancel     { "reason" }   (new / accepted holatida)
 
 ## 7. Admin paneli (admin)
 
-Barcha so‘rovlar `client: "admin"` sessiyasi bilan (TOTP'dan keyin). Har bo‘limga qavs ichidagi ruxsat kerak.
+Barcha so‘rovlar `client: "admin"` sessiyasi bilan. Har bo‘limga qavs ichidagi ruxsat kerak.
 
 ### 7.1. Mahsulotlar tekshiruvi (`products`)
 
@@ -594,21 +636,73 @@ PATCH /admin/factories/{id}  { "canSubmitProducts"?, "status"?: "active" | "paus
 ### 7.4. Buyurtmalar (`orders`)
 
 ```http
-GET   /admin/orders?status=&q=&factoryId=&page=&limit=   // q — buyurtma raqami yoki telefon
+GET   /admin/orders?status=&q=&factoryId=&overdue=&page=&limit=   // q — buyurtma raqami yoki telefon
+GET   /admin/orders/counts?q=&factoryId=                  // tablar uchun sonlar
 GET   /admin/orders/{id}                                  // + buyer, factoryTotal, markupTotal
 PATCH /admin/shipments/{id}  { "status", "note"? }        // bekor qilishda note majburiy
 POST  /admin/orders/{id}/cancel { "reason" }               // hech bir yuk yo‘lga chiqmagan bo‘lsa
 ```
 
-### 7.5. Bannerlar (`content`)
+Ro‘yxat qatori (`GET /admin/orders`) xaridor buyurtmalaridagi maydonlardan tashqari quyidagilarni ham beradi:
+
+```json
+{ "id": "...", "number": 1031, "status": "confirmed", "paymentMethod": "cash", "paymentStatus": "pending",
+  "grandTotal": 3700000, "savingsTotal": 400000, "createdAt": "...",
+  "shipments": [ { "id", "number": "1031-1", "status": "new", "factory": "Zavod nomi" } ],
+  "buyer": { "id": "...", "phone": "+998901234567", "name": "Ali Valiyev" | null },
+  "markupTotal": 700000,
+  "overdue": true }
+```
+
+- `markupTotal` — platforma ustamasi, bekor qilinmagan barcha yuklar bo‘yicha, tiyin (backend hisoblaydi).
+- `overdue: true` — kamida bitta yukning tayyorlash muddati (`readyDeadline`) o‘tgan va u hali
+  `new` yoki `accepted` holatida. `?overdue=true` faqat shunday buyurtmalarni qaytaradi.
 
 ```http
-GET    /admin/banners?placement=
-POST   /admin/banners  { "title", "subtitle"?, "badge"?, "imageFileId", "linkType", "linkValue",
-                         "placement", "startsAt"?, "endsAt"?, "sort"?, "status"?: "draft" | "active" }
-PATCH  /admin/banners/{id}     // rasmni almashtirish: yangi banner fayli yuklab, imageFileId yuborish
-DELETE /admin/banners/{id}
+GET /admin/orders/counts?q=&factoryId=
+200 → { "all": 120, "created": 3, "confirmed": 10, "paid": 7, "in_progress": 25,
+        "completed": 70, "cancelled": 5, "overdue": 4 }
 ```
+
+Sonlar `q` va `factoryId` filtrlarini hisobga oladi (ro‘yxat bilan bir xil), holat bo‘yicha esa hammasini beradi.
+
+### 7.4.1. Narx sozlamalari
+
+```http
+GET   /admin/settings/pricing                 // har qanday xodim
+200 → { "markupMin": 8, "markupMax": 40, "marketGapMin": 5, "priceRounding": 50000 }
+
+PATCH /admin/settings/pricing                 // faqat super_admin, audit jurnaliga yoziladi
+{ "markupMax": 35 }                           // istalgan maydonlar
+200 → yangilangan to‘liq obyekt
+```
+
+- `markupMin` / `markupMax` — ustama chegaralari, %. `marketGapMin` — sotuv narxi bozor narxidan kamida
+  shuncha % arzon bo‘lishi kerak. `priceRounding` — standart yaxlitlash qadami, tiyin (50000 = 500 so‘m).
+- Xatolar: `403 PERMISSION_DENIED` (super admin emas), `400 VALIDATION_FAILED`
+  (masalan, `markupMin` > `markupMax`).
+
+### 7.5. Bannerlar va hero slayder (`content`)
+
+```http
+GET    /admin/banners?placement=home_hero          // tartib bo‘yicha, + views, clicks, effective
+POST   /admin/banners  { "imageFileId", "placement",
+                         "title"?, "subtitle"?, "badge"?, "linkType"?, "linkValue"?,
+                         "startsAt"?, "endsAt"?, "sort"?, "status"?: "active" | "draft" }
+PATCH  /admin/banners/{id}                         // istalgan maydon; rasm almashtirish — yangi imageFileId
+DELETE /admin/banners/{id}
+PUT    /admin/banners/reorder  { "placement": "home_hero", "ids": ["...", "...", "..."] }
+```
+
+Hero slayderini boshqarish:
+- **Slayd qo‘shish:** rasmni yuklash (`POST /files/presign`, `purpose: "banner"` → PUT → complete) →
+  `POST /admin/banners` (`placement: "home_hero"`). Yangi slayd **oxiriga** qo‘shiladi va darhol
+  ko‘rinadi (`status` standart `active`).
+- **Faqat rasm:** `title` va havolasiz yuborish mumkin. Havola kerak bo‘lsa — `linkType` va `linkValue` **birga**.
+- **O‘chirish:** `DELETE`. **Vaqtincha yashirish:** `PATCH { "status": "draft" }`.
+- **Tartib:** sudrab almashtirilgandan keyin `PUT /admin/banners/reorder` — `ids` yangi tartibda
+  (birinchisi — birinchi slayd).
+- **Muddatli reklama:** `startsAt` / `endsAt` — o‘z vaqtida o‘zi chiqadi va o‘zi yo‘qoladi.
 
 Javobdagi `effective`: `hidden` | `scheduled` | `live` | `ended` — sayt hozir nima ko‘rsatayotgani.
 
@@ -618,7 +712,6 @@ Javobdagi `effective`: `hidden` | `scheduled` | `live` | `ended` — sayt hozir 
 
 Bular backendda keyingi bosqichlarda qo‘shiladi — frontend hozircha joyini qoldiradi:
 
-- Payme / Click to‘lovi (to‘lov havolasi, holat)
 - Zavod arizasi formasi (`POST /factory-applications`) va admin'da arizalar
 - Bildirishnomalar ro‘yxati (`GET /me/notifications`), Telegram/SMS yuborish
 - Sharhlar (`POST /reviews`), murojaatlar (support)
