@@ -170,6 +170,7 @@ export interface AdminOrdersQuery {
   status?: OrderStatus;
   q?: string;
   factoryId?: string;
+  overdue?: boolean;
   page?: number;
   limit?: number;
 }
@@ -211,11 +212,11 @@ export interface BannerInput {
   status?: 'draft' | 'active';
 }
 
-/**
- * GET /admin/orders qatori. `buyer` va `markupTotal` hozir backendda yo‘q (backend promptidagi P0-4) —
- * qo‘shilgach jadvaldagi «Xaridor» va «Ustama» ustunlari o‘zi to‘ladi.
- */
+/** GET /admin/orders qatori (7.4). */
 export interface AdminOrderRow extends OrderSummary {
-  buyer?: { phone: string | null; name: string | null };
-  markupTotal?: number;
+  buyer: { id: string; phone: string | null; name: string | null };
+  /** Platforma ustamasi, bekor qilinmagan yuklar bo‘yicha (backend hisoblaydi). */
+  markupTotal: number;
+  /** Kamida bitta yukning tayyorlash muddati o‘tgan (new / accepted). */
+  overdue: boolean;
 }

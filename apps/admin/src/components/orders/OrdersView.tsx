@@ -3,6 +3,7 @@
 import {
   cancelAdminOrder,
   getAdminOrder,
+  getAdminOrderCounts,
   listAdminOrders,
   updateAdminShipment,
   type AdminOrder,
@@ -39,7 +40,14 @@ import {
 } from '@/components/kit/kit';
 import { SoonBadge } from '@/components/kit/soon';
 import { maskPhone } from '@/lib/money';
-import { ORDER_BADGE, ORDER_TABS, PAYMENT_LABEL, SHIPMENT_BADGE, SHIPMENT_NEXT } from './status';
+import {
+  ORDER_BADGE,
+  ORDER_TABS,
+  type OrderTab,
+  PAYMENT_LABEL,
+  SHIPMENT_BADGE,
+  SHIPMENT_NEXT,
+} from './status';
 
 const LIMIT = 20;
 
@@ -52,8 +60,8 @@ export function OrdersView() {
   const { t, lang } = useI18n();
   const { api } = useAuth();
   const params = useSearchParams();
-  const initialStatus = params.get('status') as OrderStatus | null;
-  const [status, setStatus] = useState<OrderStatus | 'all'>(
+  const initialStatus = params.get('status') as OrderTab | null;
+  const [status, setStatus] = useState<OrderTab>(
     initialStatus && ORDER_TABS.includes(initialStatus) ? initialStatus : 'all',
   );
   const [q, setQ] = useState('');
@@ -64,11 +72,18 @@ export function OrdersView() {
     queryKey: ['admin-orders', { status, page, q }],
     queryFn: () =>
       listAdminOrders(api, {
-        status: status === 'all' ? undefined : status,
+        status: status === 'all' || status === 'overdue' ? undefined : status,
+        overdue: status === 'overdue' ? true : undefined,
         q: q || undefined,
         page,
         limit: LIMIT,
       }),
+    placeholderData: keepPreviousData,
+  });
+  // Tab sonlari — ro‘yxat bilan bir xil q (kalit 'admin-orders' bilan boshlanadi: o‘zgarishlardan keyin yangilanadi).
+  const counts = useQuery({
+    queryKey: ['admin-orders', 'counts', { q }],
+    queryFn: () => getAdminOrderCounts(api, { q: q || undefined }),
     placeholderData: keepPreviousData,
   });
   useReportProgress(list.isFetching && !list.isPending);
@@ -105,25 +120,30 @@ export function OrdersView() {
             value: s,
             label: (
               <>
-                {s === 'all' ? t('ad.tabAll') : t(`orders.status.${s}`)}
-                {s === status && list.data ? (
-                  <span className="text-text-3">· {list.data.total}</span>
+                {s === 'all'
+                  ? t('ad.tabAll')
+                  : s === 'overdue'
+                    ? t('ad.tabOverdue')
+                    : t(`orders.status.${s}`)}
+                {counts.data ? (
+                  s === 'overdue' && counts.data.overdue > 0 ? (
+                    <Badge color="red">{counts.data.overdue}</Badge>
+                  ) : (
+                    <span className="text-text-3">· {counts.data[s]}</span>
+                  )
                 ) : null}
               </>
             ),
           }))}
         />
-        {/* Dizayndagi tablar — backendda filtr yo‘q */}
-        {[t('ad.tabLate'), t('ad.tabReturns')].map((label) => (
-          <span
-            key={label}
-            aria-disabled="true"
-            title={t('ad.soonText')}
-            className="text-text-3 inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
-          >
-            {label} <SoonBadge />
-          </span>
-        ))}
+        {/* Dizayndagi «Qaytarish» tabi — qaytarishlar endpointi hali yo‘q */}
+        <span
+          aria-disabled="true"
+          title={t('ad.soonText')}
+          className="text-text-3 inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
+        >
+          {t('ad.tabReturns')} <SoonBadge />
+        </span>
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -171,11 +191,21 @@ export function OrdersView() {
                           {formatMoney(o.grandTotal, { currency: false })}
                         </strong>
                       </span>
-                      {o.markupTotal !== undefined ? (
-                        <span className="text-on-accent-muted text-[12px]">
+                      <span className="flex items-center gap-2 text-[12px]">
+                        <span className="text-on-accent-muted">
                           {t('ad.colMarkupShort')} {formatMoney(o.markupTotal, { currency: false })}
                         </span>
-                      ) : null}
+                        {o.buyer.name || o.buyer.phone ? (
+                          <span className="text-text-2 min-w-0 truncate">
+                            · {o.buyer.name || maskPhone(o.buyer.phone)}
+                          </span>
+                        ) : null}
+                        {o.overdue ? (
+                          <Badge color="red" className="ml-auto">
+                            {t('ad.tabOverdue')}
+                          </Badge>
+                        ) : null}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -211,7 +241,10 @@ export function OrdersView() {
                         {formatDate(o.createdAt, lang, 'datetime')}
                       </td>
                       <td className={cx(TD, 'whitespace-nowrap')}>
-                        {o.buyer?.phone ? maskPhone(o.buyer.phone) : '—'}
+                        <span className="block">{o.buyer.name || '—'}</span>
+                        <span className="text-text-2 text-[12px]">
+                          {o.buyer.phone ? maskPhone(o.buyer.phone) : ''}
+                        </span>
                       </td>
                       <td className={cx(TD, 'max-w-[240px] truncate')}>
                         {o.shipments.map((s) => s.factory).join(', ')}
@@ -225,17 +258,18 @@ export function OrdersView() {
                           'text-on-accent-muted text-right whitespace-nowrap tabular-nums',
                         )}
                       >
-                        {o.markupTotal !== undefined
-                          ? formatMoney(o.markupTotal, { currency: false })
-                          : '—'}
+                        {formatMoney(o.markupTotal, { currency: false })}
                       </td>
                       <td className={cx(TD, 'whitespace-nowrap')}>
                         {t(PAYMENT_LABEL[o.paymentMethod])}
                       </td>
                       <td className={TD}>
-                        <Badge color={ORDER_BADGE[o.status]}>
-                          {t(`orders.status.${o.status}`)}
-                        </Badge>
+                        <span className="flex flex-wrap gap-1">
+                          <Badge color={ORDER_BADGE[o.status]}>
+                            {t(`orders.status.${o.status}`)}
+                          </Badge>
+                          {o.overdue ? <Badge color="red">{t('ad.tabOverdue')}</Badge> : null}
+                        </span>
                       </td>
                     </tr>
                   ))}

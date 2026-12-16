@@ -1,6 +1,6 @@
 'use client';
 
-import { listAdminOrders, listAdminProducts } from '@zavoddan/api';
+import { getAdminOrderCounts, listAdminOrders, listAdminProducts } from '@zavoddan/api';
 import { useAuth } from '@zavoddan/auth';
 import { errorText } from '@zavoddan/auth/ui';
 import { useI18n } from '@zavoddan/i18n';
@@ -31,15 +31,37 @@ export function Dashboard() {
     queryFn: () => listAdminProducts(api, { status: 'review', page: 1, limit: 20 }),
     enabled: canProducts,
   });
+  const counts = useQuery({
+    queryKey: ['admin-orders', 'counts', { q: '' }],
+    queryFn: () => getAdminOrderCounts(api),
+    enabled: canOrders,
+  });
   const recent = useQuery({
     queryKey: ['admin-orders', { status: 'all', page: 1, q: '' }],
     queryFn: () => listAdminOrders(api, { page: 1, limit: 20 }),
     enabled: canOrders,
   });
 
-  const attention: { href: string; n?: number; label: string; color: BadgeColor }[] = [
+  // `real` — backendda son bor; qolganlari «Tez orada».
+  const attention: {
+    href: string;
+    n?: number;
+    label: string;
+    color: BadgeColor;
+    real?: boolean;
+  }[] = [
     { href: '/factories', label: t('ad.attnApplications'), color: 'blue' },
-    { href: '/orders', label: t('ad.attnOverdue'), color: 'red' },
+    ...(canOrders
+      ? [
+          {
+            href: '/orders?status=overdue',
+            n: counts.data?.overdue,
+            label: t('ad.attnOverdue'),
+            color: 'red' as const,
+            real: true,
+          },
+        ]
+      : []),
     { href: '/returns', label: t('ad.attnReturns'), color: 'yellow' },
     ...(canProducts
       ? [
@@ -48,6 +70,7 @@ export function Dashboard() {
             n: review.data?.total,
             label: t('ad.attnReview'),
             color: 'blue' as const,
+            real: true,
           },
         ]
       : []),
@@ -195,7 +218,7 @@ export function Dashboard() {
                 FOCUS_RING,
               )}
             >
-              {a.href === '/products' ? (
+              {a.real ? (
                 a.n === undefined ? (
                   <Skeleton className="h-[22px] w-8 rounded-full" />
                 ) : (

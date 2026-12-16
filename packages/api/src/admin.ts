@@ -1,3 +1,4 @@
+import type { components } from './schema';
 import type { ApiClient } from './client';
 import type {
   AdminBanner,
@@ -150,6 +151,13 @@ export const listAdminOrders = async (
   query: AdminOrdersQuery = {},
 ): Promise<Paginated<AdminOrderRow>> =>
   data(await api.GET('/api/v1/admin/orders', { params: { query } }));
+
+/** Tablar uchun sonlar — ro‘yxat bilan bir xil `q` va `factoryId` bilan so‘raladi (7.4). */
+export const getAdminOrderCounts = async (
+  api: ApiClient,
+  query: { q?: string; factoryId?: string } = {},
+): Promise<components['schemas']['AdminOrderCountsDto']> =>
+  data(await api.GET('/api/v1/admin/orders/counts', { params: { query } }));
 
 export const getAdminOrder = async (api: ApiClient, id: string): Promise<AdminOrder> =>
   data(await api.GET('/api/v1/admin/orders/{id}', { params: { path: { id } } }));

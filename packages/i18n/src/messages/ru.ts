@@ -573,6 +573,7 @@ export const ru: Messages = {
     attnApplications: 'Новые заявки заводов',
     attnOverdue: 'Опаздывающие заказы',
     attnReturns: 'Запросы на возврат',
+    tabOverdue: 'Просрочены',
     tabLate: 'Опаздывают',
     tabReturns: 'Возврат',
     export: 'Экспорт',

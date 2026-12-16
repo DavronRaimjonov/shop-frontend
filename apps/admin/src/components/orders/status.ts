@@ -2,7 +2,10 @@ import type { OrderStatus, PaymentMethod, ShipmentStatus } from '@zavoddan/api';
 import type { MessageKey } from '@zavoddan/i18n';
 import type { BadgeColor } from '@zavoddan/ui';
 
-export const ORDER_TABS: (OrderStatus | 'all')[] = [
+export type OrderTab = OrderStatus | 'all' | 'overdue';
+
+/** «Hammasi», har bir holat va oxirida «Muddati o‘tgan» (7.4). */
+export const ORDER_TABS: OrderTab[] = [
   'all',
   'created',
   'confirmed',
@@ -10,6 +13,7 @@ export const ORDER_TABS: (OrderStatus | 'all')[] = [
   'in_progress',
   'completed',
   'cancelled',
+  'overdue',
 ];
 
 export const ORDER_BADGE: Record<OrderStatus, BadgeColor> = {

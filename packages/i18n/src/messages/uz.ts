@@ -575,6 +575,7 @@ export const uz = {
     attnApplications: 'Yangi zavod arizasi',
     attnOverdue: 'Kechikayotgan buyurtma',
     attnReturns: 'Qaytarish so‘rovi',
+    tabOverdue: 'Muddati o‘tgan',
     tabLate: 'Kechikmoqda',
     tabReturns: 'Qaytarish',
     export: 'Eksport',
